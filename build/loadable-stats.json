@@ -1,6 +1,6 @@
 {
   "name": "client",
-  "hash": "6602abc8b5fcb643ee85",
+  "hash": "85fb31b17e073dd9c8f6",
   "publicPath": "",
   "outputPath": "/Users/dgupta/Desktop/Files/my-pwakit-project/build",
   "assetsByChunkName": {
@@ -46,6 +46,9 @@
     "pages-account-wishlist": [
       "pages-account-wishlist.js"
     ],
+    "pages-product-search": [
+      "pages-product-search.js"
+    ],
     "pages-page-not-found": [
       "pages-page-not-found.js"
     ],
@@ -57,7 +60,7 @@
     {
       "type": "asset",
       "name": "vendor.js",
-      "size": 6073838,
+      "size": 6077605,
       "emitted": false,
       "comparedForEmit": false,
       "cached": true,
@@ -84,7 +87,7 @@
     {
       "type": "asset",
       "name": "main.js",
-      "size": 1368241,
+      "size": 1375908,
       "emitted": false,
       "comparedForEmit": false,
       "cached": true,
@@ -209,7 +212,7 @@
     {
       "type": "asset",
       "name": "app_components_product-view_index_jsx.js",
-      "size": 68782,
+      "size": 71322,
       "emitted": false,
       "comparedForEmit": false,
       "cached": true,
@@ -376,7 +379,7 @@
     {
       "type": "asset",
       "name": "pages-home.js",
-      "size": 40135,
+      "size": 41159,
       "emitted": false,
       "comparedForEmit": false,
       "cached": true,
@@ -418,6 +421,31 @@
       "filteredRelated": 1,
       "chunks": [
         "app_components_product-item_index_jsx-app_components_product-view-modal_index_jsx"
+      ],
+      "auxiliaryChunks": []
+    },
+    {
+      "type": "asset",
+      "name": "pages-product-search.js",
+      "size": 25667,
+      "emitted": false,
+      "comparedForEmit": false,
+      "cached": true,
+      "info": {
+        "javascriptModule": false,
+        "related": {
+          "sourceMap": "pages-product-search.js.map"
+        }
+      },
+      "chunkNames": [
+        "pages-product-search"
+      ],
+      "chunkIdHints": [],
+      "auxiliaryChunkNames": [],
+      "auxiliaryChunkIdHints": [],
+      "filteredRelated": 1,
+      "chunks": [
+        "pages-product-search"
       ],
       "auxiliaryChunks": []
     },
@@ -953,6 +981,23 @@
       "children": {},
       "childAssets": {}
     },
+    "pages-product-search": {
+      "name": "pages-product-search",
+      "chunks": [
+        "pages-product-search"
+      ],
+      "assets": [
+        {
+          "name": "pages-product-search.js"
+        }
+      ],
+      "filteredAssets": 0,
+      "assetsSize": null,
+      "filteredAuxiliaryAssets": 1,
+      "auxiliaryAssetsSize": null,
+      "children": {},
+      "childAssets": {}
+    },
     "pages-page-not-found": {
       "name": "pages-page-not-found",
       "chunks": [
@@ -1061,6 +1106,12 @@
       "id": "pages-account-wishlist",
       "files": [
         "pages-account-wishlist.js"
+      ]
+    },
+    {
+      "id": "pages-product-search",
+      "files": [
+        "pages-product-search.js"
       ]
     },
     {

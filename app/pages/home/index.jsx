@@ -11,6 +11,8 @@ import {useLocation} from 'react-router-dom'
 
 // Components
 import {
+    Alert,
+    AlertIcon,
     Box,
     Button,
     SimpleGrid,
@@ -45,6 +47,19 @@ import {
 } from '@salesforce/retail-react-app/app/constants'
 import {useServerContext} from '@salesforce/pwa-kit-react-sdk/ssr/universal/hooks'
 import {useProductSearch} from '@salesforce/commerce-sdk-react'
+
+const MyHeader = ({name = 'Divye'}) => {
+    console.log('**************** This is a custom header component ****************');
+    return (
+        <Box>
+            <h1>Hello, {name}!</h1>
+            <Alert padding="10" status="success">
+            <AlertIcon />
+            Your sneakers may take longer than usual to deliver!
+            </Alert>
+        </Box>
+    );
+}
 
 /**
  * This is the home page for Retail React App.
@@ -88,6 +103,8 @@ const Home = () => {
                 description="Commerce Cloud Retail React App"
                 keywords="Commerce Cloud, Retail React App, React Storefront"
             />
+
+            <MyHeader  />
 
             <Hero
                 title={intl.formatMessage({

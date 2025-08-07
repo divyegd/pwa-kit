@@ -5,23 +5,24 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import React, {useState, useEffect} from 'react'
+import React, { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
-import {useHistory, useLocation} from 'react-router-dom'
-import {StorefrontPreview} from '@salesforce/commerce-sdk-react/components'
-import {getAssetUrl} from '@salesforce/pwa-kit-react-sdk/ssr/universal/utils'
+import { useHistory, useLocation } from 'react-router-dom'
+import { StorefrontPreview } from '@salesforce/commerce-sdk-react/components'
+import { getAssetUrl } from '@salesforce/pwa-kit-react-sdk/ssr/universal/utils'
 import useActiveData from '@salesforce/retail-react-app/app/hooks/use-active-data'
-import {useQuery} from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
     useAccessToken,
     useCategory,
     useShopperBasketsMutation
 } from '@salesforce/commerce-sdk-react'
 import logger from '@salesforce/retail-react-app/app/utils/logger-instance'
-import {useAppOrigin} from '@salesforce/retail-react-app/app/hooks/use-app-origin'
+import { useAppOrigin } from '@salesforce/retail-react-app/app/hooks/use-app-origin'
 
 // Chakra
 import {
+    Text,
     Box,
     Center,
     Fade,
@@ -29,10 +30,10 @@ import {
     useDisclosure,
     useStyleConfig
 } from '@salesforce/retail-react-app/app/components/shared/ui'
-import {SkipNavLink, SkipNavContent} from '@chakra-ui/skip-nav'
-
+import { SkipNavLink, SkipNavContent } from '@chakra-ui/skip-nav'
+import { InfoOutlineIcon } from '@chakra-ui/icons'
 // Contexts
-import {CurrencyProvider} from '@salesforce/retail-react-app/app/contexts'
+import { CurrencyProvider } from '@salesforce/retail-react-app/app/contexts'
 
 // Local Project Components
 import Header from '@salesforce/retail-react-app/app/components/header'
@@ -42,28 +43,28 @@ import ScrollToTop from '@salesforce/retail-react-app/app/components/scroll-to-t
 import Footer from '@salesforce/retail-react-app/app/components/footer'
 import CheckoutHeader from '@salesforce/retail-react-app/app/pages/checkout/partials/checkout-header'
 import CheckoutFooter from '@salesforce/retail-react-app/app/pages/checkout/partials/checkout-footer'
-import {DrawerMenu} from '@salesforce/retail-react-app/app/components/drawer-menu'
-import {ListMenu, ListMenuContent} from '@salesforce/retail-react-app/app/components/list-menu'
-import {HideOnDesktop, HideOnMobile} from '@salesforce/retail-react-app/app/components/responsive'
+import { DrawerMenu } from '@salesforce/retail-react-app/app/components/drawer-menu'
+import { ListMenu, ListMenuContent } from '@salesforce/retail-react-app/app/components/list-menu'
+import { HideOnDesktop, HideOnMobile } from '@salesforce/retail-react-app/app/components/responsive'
 import AboveHeader from '@salesforce/retail-react-app/app/components/_app/partials/above-header'
 import StoreLocatorModal from '@salesforce/retail-react-app/app/components/store-locator-modal'
 // Hooks
-import {AuthModal, useAuthModal} from '@salesforce/retail-react-app/app/hooks/use-auth-modal'
-import {AddToCartModalProvider} from '@salesforce/retail-react-app/app/hooks/use-add-to-cart-modal'
+import { AuthModal, useAuthModal } from '@salesforce/retail-react-app/app/hooks/use-auth-modal'
+import { AddToCartModalProvider } from '@salesforce/retail-react-app/app/hooks/use-add-to-cart-modal'
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
-import {useCurrentCustomer} from '@salesforce/retail-react-app/app/hooks/use-current-customer'
-import {useCurrentBasket} from '@salesforce/retail-react-app/app/hooks/use-current-basket'
-import {useUpdateShopperContext} from '@salesforce/retail-react-app/app/hooks/use-update-shopper-context'
+import { useCurrentCustomer } from '@salesforce/retail-react-app/app/hooks/use-current-customer'
+import { useCurrentBasket } from '@salesforce/retail-react-app/app/hooks/use-current-basket'
+import { useUpdateShopperContext } from '@salesforce/retail-react-app/app/hooks/use-update-shopper-context'
 
 // HOCs
-import {withCommerceSdkReact} from '@salesforce/retail-react-app/app/components/with-commerce-sdk-react/with-commerce-sdk-react'
+import { withCommerceSdkReact } from '@salesforce/retail-react-app/app/components/with-commerce-sdk-react/with-commerce-sdk-react'
 
 // Localization
-import {IntlProvider} from 'react-intl'
+import { IntlProvider } from 'react-intl'
 
 // Others
-import {watchOnlineStatus, flatten, isServer} from '@salesforce/retail-react-app/app/utils/utils'
-import {getTargetLocale, fetchTranslations} from '@salesforce/retail-react-app/app/utils/locale'
+import { watchOnlineStatus, flatten, isServer } from '@salesforce/retail-react-app/app/utils/utils'
+import { getTargetLocale, fetchTranslations } from '@salesforce/retail-react-app/app/utils/locale'
 import {
     DEFAULT_SITE_TITLE,
     HOME_HREF,
@@ -75,7 +76,12 @@ import {
 } from '@salesforce/retail-react-app/app/constants'
 
 import Seo from '@salesforce/retail-react-app/app/components/seo'
-import {Helmet} from 'react-helmet'
+import { Helmet } from 'react-helmet'
+
+const GEO_LOCATION = {
+    lat: '34.052235',
+    long: '-118.243683'
+}
 
 const PlaceholderComponent = () => (
     <Center p="2">
@@ -84,14 +90,14 @@ const PlaceholderComponent = () => (
 )
 
 const DrawerMenuItemWithData = withCommerceSdkReact(
-    ({itemComponent: ItemComponent, data, ...rest}) => (
+    ({ itemComponent: ItemComponent, data, ...rest }) => (
         <Fade in={true}>
             <ItemComponent {...rest} item={data} itemComponent={DrawerMenuItemWithData} />
         </Fade>
     ),
     {
         hook: useCategory,
-        queryOptions: ({item}) => ({
+        queryOptions: ({ item }) => ({
             parameters: {
                 id: item.id
             }
@@ -101,14 +107,14 @@ const DrawerMenuItemWithData = withCommerceSdkReact(
 )
 
 const ListMenuContentWithData = withCommerceSdkReact(
-    ({data, ...rest}) => (
+    ({ data, ...rest }) => (
         <Fade in={true}>
             <ListMenuContent {...rest} item={data} />
         </Fade>
     ),
     {
         hook: useCategory,
-        queryOptions: ({item}) => ({
+        queryOptions: ({ item }) => ({
             parameters: {
                 id: item.id,
                 levels: 2
@@ -119,22 +125,23 @@ const ListMenuContentWithData = withCommerceSdkReact(
 )
 
 const App = (props) => {
-    const {children} = props
-    const {data: categoriesTree} = useCategory({
-        parameters: {id: CAT_MENU_DEFAULT_ROOT_CATEGORY, levels: CAT_MENU_DEFAULT_NAV_SSR_DEPTH}
+    const { children } = props
+    const { data: categoriesTree } = useCategory({
+        parameters: { id: CAT_MENU_DEFAULT_ROOT_CATEGORY, levels: CAT_MENU_DEFAULT_NAV_SSR_DEPTH }
     })
     const categories = flatten(categoriesTree || {}, 'categories')
-    const {getTokenWhenReady} = useAccessToken()
+    const { getTokenWhenReady } = useAccessToken()
     const appOrigin = useAppOrigin()
     const activeData = useActiveData()
     const history = useHistory()
     const location = useLocation()
     const authModal = useAuthModal()
-    const {site, locale, buildUrl} = useMultiSite()
+    const { site, locale, buildUrl } = useMultiSite()
 
     const [isOnline, setIsOnline] = useState(true)
     const styles = useStyleConfig('App')
-    const {isOpen, onOpen, onClose} = useDisclosure()
+    const [closestStore, setClosestStore] = useState(undefined)
+    const { isOpen, onOpen, onClose } = useDisclosure()
     const {
         isOpen: isOpenStoreLocator,
         onOpen: onOpenStoreLocator,
@@ -166,7 +173,7 @@ const App = (props) => {
     )
 
     // Fetch the translation message data using the target locale.
-    const {data: messages} = useQuery({
+    const { data: messages } = useQuery({
         queryKey: ['app', 'translations', 'messages', targetLocale],
         queryFn: () => {
             if (is404ForMissingTranslationFile) {
@@ -182,14 +189,14 @@ const App = (props) => {
     // Used to conditionally render header/footer for checkout page
     const isCheckout = /\/checkout$/.test(location?.pathname)
 
-    const {l10n} = site
+    const { l10n } = site
     // Get the current currency to be used through out the app
     const currency = locale.preferredCurrency || l10n.defaultCurrency
 
     // Handle creating a new basket if there isn't one already assigned to the current
     // customer.
-    const {data: customer} = useCurrentCustomer()
-    const {data: basket} = useCurrentBasket()
+    const { data: customer } = useCurrentCustomer()
+    const { data: basket } = useCurrentBasket()
 
     const updateBasket = useShopperBasketsMutation('updateBasket')
     const updateCustomerForBasket = useShopperBasketsMutation('updateCustomerForBasket')
@@ -198,8 +205,8 @@ const App = (props) => {
         // update the basket currency if it doesn't match the current locale currency
         if (basket?.currency && basket?.currency !== currency) {
             updateBasket.mutate({
-                parameters: {basketId: basket.basketId},
-                body: {currency}
+                parameters: { basketId: basket.basketId },
+                body: { currency }
             })
         }
     }, [basket?.currency])
@@ -213,7 +220,7 @@ const App = (props) => {
             customer?.email !== basket?.customerInfo?.email
         ) {
             updateCustomerForBasket.mutate({
-                parameters: {basketId: basket.basketId},
+                parameters: { basketId: basket.basketId },
                 body: {
                     email: customer.email
                 }
@@ -226,6 +233,20 @@ const App = (props) => {
         watchOnlineStatus((isOnline) => {
             setIsOnline(isOnline)
         })
+        const fetchStore = async () => {
+            const res = await fetch(
+                `http://localhost:3000/mobify/proxy/ocapi/s/RefArch/dw/shop/v20_2/stores?latitude=${GEO_LOCATION.lat}&longitude=${GEO_LOCATION.long}&client_id=6d17e164-4331-482a-908e-ff8d007f7782`
+            )
+            if (res.ok) {
+                console.log('res', res)
+                const storeResult = await res.json()
+                const firstStore = storeResult.data[0]
+                if (firstStore) {
+                    setClosestStore(firstStore)
+                }
+            }
+        }
+        fetchStore()
     }, [])
 
     // Handle updating the shopper context
@@ -396,6 +417,25 @@ const App = (props) => {
                                 )}
                             </Box>
                             {!isOnline && <OfflineBanner />}
+                            {closestStore && (
+                                <Box
+                                    bg="blue.500"
+                                    w="100%"
+                                    display="flex"
+                                    justifyContent="center"
+                                    alignItems="center"
+                                    p={2}
+                                    color="white"
+                                >
+                                    <InfoOutlineIcon />
+                                    <Text fontWeight="bold" pl={1}>Closest Store: </Text>
+                                    <Text pl={2}>
+                                        {closestStore.name} - {closestStore.address1},{' '}
+                                        {closestStore.state_code},
+                                        {closestStore.postal_code}
+                                    </Text>
+                                </Box>
+                            )}
                             <AddToCartModalProvider>
                                 <SkipNavContent
                                     style={{

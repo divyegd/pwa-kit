@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import React, {useState} from 'react'
+import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import {
     Box,
@@ -21,27 +21,37 @@ import {
     Button,
     FormControl
 } from '@salesforce/retail-react-app/app/components/shared/ui'
-import {useIntl} from 'react-intl'
+import { useIntl } from 'react-intl'
 
 import LinksList from '@salesforce/retail-react-app/app/components/links-list'
 import SocialIcons from '@salesforce/retail-react-app/app/components/social-icons'
-import {HideOnDesktop, HideOnMobile} from '@salesforce/retail-react-app/app/components/responsive'
-import {getPathWithLocale} from '@salesforce/retail-react-app/app/utils/url'
+import { HideOnDesktop, HideOnMobile } from '@salesforce/retail-react-app/app/components/responsive'
+import { getPathWithLocale } from '@salesforce/retail-react-app/app/utils/url'
 import LocaleText from '@salesforce/retail-react-app/app/components/locale-text'
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import styled from '@emotion/styled'
-import {STORE_LOCATOR_IS_ENABLED} from '@salesforce/retail-react-app/app/constants'
-
+import {
+    CAT_MENU_DEFAULT_NAV_SSR_DEPTH,
+    CAT_MENU_DEFAULT_ROOT_CATEGORY,
+    STORE_LOCATOR_IS_ENABLED
+} from '@salesforce/retail-react-app/app/constants'
+import { useCategory } from '@salesforce/commerce-sdk-react'
+import { Link } from 'react-router-dom'
 const [StylesProvider, useStyles] = createStylesContext('Footer')
-const Footer = ({...otherProps}) => {
+const Footer = ({ ...otherProps }) => {
     const styles = useMultiStyleConfig('Footer')
     const intl = useIntl()
     const [locale, setLocale] = useState(intl.locale)
-    const {site, buildUrl} = useMultiSite()
-    const {l10n} = site
+    const { site, buildUrl } = useMultiSite()
+    const { l10n } = site
     const supportedLocaleIds = l10n?.supportedLocales.map((locale) => locale.id)
     const showLocaleSelector = supportedLocaleIds?.length > 1
-
+    const { isLoading, data: categoriesTree } = useCategory({
+        parameters: {
+            id: CAT_MENU_DEFAULT_ROOT_CATEGORY,
+            levels: CAT_MENU_DEFAULT_NAV_SSR_DEPTH
+        }
+    })
     // NOTE: this is a workaround to fix hydration error, by making sure that the `option.selected` property is set.
     // For some reason, adding some styles prop (to the option element) prevented `selected` from being set.
     // So now we add the styling to the parent element instead.
@@ -73,6 +83,25 @@ const Footer = ({...otherProps}) => {
         <Box as="footer" {...styles.container} {...otherProps}>
             <Box {...styles.content} as="section">
                 <StylesProvider value={styles}>
+                    <Box display="flex" flexWrap="wrap" alignItems="center">
+                        {isLoading
+                            ? 'Loading... '
+                            : categoriesTree.categories.map((cat, index) => (
+                                <Box key={cat.id} display="inline-flex"
+                                    alignItems="center">
+                                    <Link
+                                        color="blue.200"
+                                        to={`/category/${cat.id}`}
+                                    >
+                                        {cat.name}
+                                    </Link>
+                                    {index < categoriesTree.categories.length - 1 &&
+                                        (
+                                            <Text mx={2}>|</Text>
+                                        )}
+                                </Box>
+                            ))}
+                    </Box>
                     <HideOnMobile>
                         <SimpleGrid columns={4} spacing={3}>
                             <LinksList
@@ -146,7 +175,7 @@ const Footer = ({...otherProps}) => {
                             >
                                 <Select
                                     defaultValue={locale}
-                                    onChange={({target}) => {
+                                    onChange={({ target }) => {
                                         setLocale(target.value)
 
                                         // Update the `locale` in the URL.
@@ -196,7 +225,7 @@ const Footer = ({...otherProps}) => {
 
 export default Footer
 
-const Subscribe = ({...otherProps}) => {
+const Subscribe = ({ ...otherProps }) => {
     const styles = useStyles()
     const intl = useIntl()
     return (
@@ -237,7 +266,7 @@ const Subscribe = ({...otherProps}) => {
     )
 }
 
-const LegalLinks = ({variant}) => {
+const LegalLinks = ({ variant }) => {
     const intl = useIntl()
     return (
         <LinksList

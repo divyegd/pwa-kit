@@ -5,10 +5,10 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import React, {forwardRef, useEffect, useMemo, useRef, useState} from 'react'
+import React, { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
-import {useLocation} from 'react-router-dom'
-import {useIntl, FormattedMessage} from 'react-intl'
+import { useLocation } from 'react-router-dom'
+import { useIntl, FormattedMessage } from 'react-intl'
 
 import {
     Flex,
@@ -19,26 +19,29 @@ import {
     Text,
     VStack,
     Fade,
-    useTheme
+    useTheme,
+    Tooltip,
+    Spinner
 } from '@salesforce/retail-react-app/app/components/shared/ui'
-import {useCurrency, useDerivedProduct} from '@salesforce/retail-react-app/app/hooks'
-import {useAddToCartModalContext} from '@salesforce/retail-react-app/app/hooks/use-add-to-cart-modal'
+import { useCurrency, useDerivedProduct } from '@salesforce/retail-react-app/app/hooks'
+import { useAddToCartModalContext } from '@salesforce/retail-react-app/app/hooks/use-add-to-cart-modal'
 
 // project components
 import ImageGallery from '@salesforce/retail-react-app/app/components/image-gallery'
 import Breadcrumb from '@salesforce/retail-react-app/app/components/breadcrumb'
 import Link from '@salesforce/retail-react-app/app/components/link'
 import withRegistration from '@salesforce/retail-react-app/app/components/with-registration'
-import {Skeleton as ImageGallerySkeleton} from '@salesforce/retail-react-app/app/components/image-gallery'
-import {HideOnDesktop, HideOnMobile} from '@salesforce/retail-react-app/app/components/responsive'
+import { Skeleton as ImageGallerySkeleton } from '@salesforce/retail-react-app/app/components/image-gallery'
+import { HideOnDesktop, HideOnMobile } from '@salesforce/retail-react-app/app/components/responsive'
 import QuantityPicker from '@salesforce/retail-react-app/app/components/quantity-picker'
-import {useToast} from '@salesforce/retail-react-app/app/hooks/use-toast'
-import {API_ERROR_MESSAGE} from '@salesforce/retail-react-app/app/constants'
+import { useToast } from '@salesforce/retail-react-app/app/hooks/use-toast'
+import { API_ERROR_MESSAGE } from '@salesforce/retail-react-app/app/constants'
 import DisplayPrice from '@salesforce/retail-react-app/app/components/display-price'
 import Swatch from '@salesforce/retail-react-app/app/components/swatch-group/swatch'
 import SwatchGroup from '@salesforce/retail-react-app/app/components/swatch-group'
-import {getPriceData} from '@salesforce/retail-react-app/app/utils/product-utils'
+import { getPriceData } from '@salesforce/retail-react-app/app/utils/product-utils'
 import PromoCallout from '@salesforce/retail-react-app/app/components/product-tile/promo-callout'
+import { usePromotions } from '@salesforce/commerce-sdk-react'
 
 const ProductViewHeader = ({
     name,
@@ -113,16 +116,33 @@ const ProductView = forwardRef(
             childProductOrderability,
             setChildProductOrderability,
             isBasketLoading = false,
-            onVariantSelected = () => {},
+            onVariantSelected = () => { },
             validateOrderability = (variant, quantity, stockLevel) =>
                 !isProductLoading && variant?.orderable && quantity > 0 && quantity <= stockLevel,
             showImageGallery = true,
-            setSelectedBundleQuantity = () => {},
+            setSelectedBundleQuantity = () => { },
             selectedBundleParentQuantity = 1
         },
         ref
     ) => {
-        const {currency: activeCurrency} = useCurrency()
+        const { currency: activeCurrency } = useCurrency()
+        const [activePromotionId, setActivePromotionId] = useState(undefined)
+        // this is the hovered over promotion, set onOpen, removed onClose
+        const { productPromotions } = product || {}
+        // this destructures productPromotions from the product API call, used in the iterator loop to show promo calloutMsg
+        const { data: promotions } = usePromotions(
+            {
+                parameters: {
+                    ids: activePromotionId
+                }
+            },
+            {
+                enabled: !isProductLoading
+            }
+        )
+        const promos = promotions?.data || []
+        //this takes the response from the hook above, and sets it in "promos" - this is what we'll use to build the tooltip.
+
         const showToast = useToast()
         const intl = useIntl()
         const location = useLocation()
@@ -149,14 +169,14 @@ const ProductView = forwardRef(
             unfulfillable
         } = useDerivedProduct(product, isProductPartOfSet, isProductPartOfBundle)
         const priceData = useMemo(() => {
-            return getPriceData(product, {quantity})
+            return getPriceData(product, { quantity })
         }, [product, quantity])
         const canAddToWishlist = !isProductLoading
         const isProductASet = product?.type.set
         const isProductABundle = product?.type.bundle
         const errorContainerRef = useRef(null)
 
-        const {disableButton, customInventoryMessage} = useMemo(() => {
+        const { disableButton, customInventoryMessage } = useMemo(() => {
             let shouldDisableButton = showInventoryMessage
             let currentInventoryMsg = ''
             if (
@@ -192,16 +212,16 @@ const ProductView = forwardRef(
                                 defaultMessage: 'Out of stock for {productName}',
                                 id: 'use_product.message.out_of_stock_for_product'
                             },
-                            {productName: unavailableChildProduct.productName}
+                            { productName: unavailableChildProduct.productName }
                         )
                     }
                 }
             }
-            return {disableButton: shouldDisableButton, customInventoryMessage: currentInventoryMsg}
+            return { disableButton: shouldDisableButton, customInventoryMessage: currentInventoryMsg }
         }, [showInventoryMessage, childProductOrderability])
 
         const validateAndShowError = (opts = {}) => {
-            const {scrollErrorIntoView = true} = opts
+            const { scrollErrorIntoView = true } = opts
             // Validate that all attributes are selected before proceeding.
             const hasValidSelection = validateOrderability(variant, quantity, stockLevel)
             const showError = !isProductASet && !isProductABundle && !hasValidSelection
@@ -312,10 +332,10 @@ const ProductView = forwardRef(
                         {updateCart
                             ? buttonText.update
                             : isProductASet
-                            ? buttonText.addSetToCart
-                            : isProductABundle
-                            ? buttonText.addBundleToCart
-                            : buttonText.addToCart}
+                                ? buttonText.addSetToCart
+                                : isProductABundle
+                                    ? buttonText.addBundleToCart
+                                    : buttonText.addToCart}
                     </Button>
                 )
             }
@@ -335,10 +355,10 @@ const ProductView = forwardRef(
                         {updateWishlist
                             ? buttonText.update
                             : isProductASet
-                            ? buttonText.addSetToWishlist
-                            : isProductABundle
-                            ? buttonText.addBundleToWishlist
-                            : buttonText.addToWishlist}
+                                ? buttonText.addSetToWishlist
+                                : isProductABundle
+                                    ? buttonText.addBundleToWishlist
+                                    : buttonText.addToWishlist}
                     </ButtonWithRegistration>
                 )
             }
@@ -349,7 +369,7 @@ const ProductView = forwardRef(
         // Bind the reference with our `scope` that includes the internal validate function for this component.
         // Other values can be added to this scope as required.
         if (typeof ref === 'function') {
-            ref = ref.bind({validateOrderability: validateAndShowError})
+            ref = ref.bind({ validateOrderability: validateAndShowError })
         }
 
         // Set the quantity of bundle child in a product bundle to ensure availability messages appear
@@ -485,9 +505,9 @@ const ProductView = forwardRef(
                                     <Skeleton height={20} width={64} />
                                 </>
                             ) : (
-                                variationAttributes.map(({id, name, selectedValue, values}) => {
+                                variationAttributes.map(({ id, name, selectedValue, values }) => {
                                     const swatches = values.map(
-                                        ({href, name, image, value, orderable}, index) => {
+                                        ({ href, name, image, value, orderable }, index) => {
                                             const content = image ? (
                                                 <Box
                                                     height="100%"
@@ -496,9 +516,8 @@ const ProductView = forwardRef(
                                                     backgroundRepeat="no-repeat"
                                                     backgroundSize="cover"
                                                     backgroundColor={name.toLowerCase()}
-                                                    backgroundImage={`url(${
-                                                        image.disBaseLink || image.link
-                                                    })`}
+                                                    backgroundImage={`url(${image.disBaseLink || image.link
+                                                        })`}
                                                 />
                                             ) : (
                                                 name
@@ -542,7 +561,7 @@ const ProductView = forwardRef(
                                                     defaultMessage: '{variantType}',
                                                     id: 'product_view.label.variant_type'
                                                 },
-                                                {variantType: name}
+                                                { variantType: name }
                                             )}
                                         >
                                             {swatches}
@@ -625,7 +644,25 @@ const ProductView = forwardRef(
                             </HideOnDesktop>
                             {isProductASet && <p>{product?.shortDescription}</p>}
                         </VStack>
-
+                        <Text>Available promotions:</Text>
+                        {productPromotions &&
+                            productPromotions.map(({ promotionId, calloutMsg }) => (
+                                <Tooltip
+                                    onOpen={() => {
+                                        setActivePromotionId(promotionId)
+                                    }}
+                                    onClose={() => {
+                                        setActivePromotionId(undefined)
+                                    }}
+                                    key={promotionId}
+                                    label={
+                                        (promos?.[0]?.details) || (<Spinner />)
+                                    }
+                                    aria-label="Promotion details"
+                                >
+                                    <Text>{calloutMsg}</Text>
+                                </Tooltip>
+                            ))}
                         <Box>
                             {!showLoading && showInventoryMessage && !customInventoryMessage && (
                                 <Fade in={true}>
